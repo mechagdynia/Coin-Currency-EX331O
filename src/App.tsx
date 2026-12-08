@@ -8,7 +8,7 @@ import { StatusBar } from './components/StatusBar';
 import { DEFAULT_CURRENCIES, currencyFromLocale } from './data/currencies';
 import { DEFAULT_CRYPTOCURRENCIES, isCryptoCode } from './data/cryptocurrencies';
 import { useRates } from './hooks/useRates';
-import { COPY, languageFromLocale, type Language } from './i18n';
+import { COPY, isLanguage, type Language } from './i18n';
 import { readStorage, writeStorage } from './services/storage';
 import type { AssetMode } from './types/currency';
 import { evaluateExpression, pressCalculatorKey } from './utils/calculator';
@@ -37,14 +37,17 @@ export default function App() {
   const [cryptoBase, setCryptoBase] = useState(() => readStorage('cryptoBase', cryptoCurrencies[0]));
   const [mixedBase, setMixedBase] = useState(() => readStorage('mixedBase', mixedAssets[0]));
   const [mode, setMode] = useState<AssetMode>(() => readStorage<AssetMode>('assetMode', 'fiat'));
-  const [language, setLanguage] = useState<Language>(() => readStorage<Language>('language', languageFromLocale()));
+  const [language, setLanguage] = useState<Language>(() => {
+    const saved = readStorage<string>('language', 'en');
+    return isLanguage(saved) ? saved : 'en';
+  });
   const [expression, setExpression] = useState(() => readStorage('expression', '100'));
   const [pickerOpen, setPickerOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>(() => readStorage<Theme>('theme', 'retro'));
   const currencies = mode === 'fiat' ? fiatCurrencies : mode === 'crypto' ? cryptoCurrencies : mixedAssets;
   const base = mode === 'fiat' ? fiatBase : mode === 'crypto' ? cryptoBase : mixedBase;
   const mixedFiat = mixedAssets.find((code) => !isCryptoCode(code)) ?? 'USD';
-  const { snapshot, status, error, refresh } = useRates(base, mode, mixedFiat);
+  const { snapshot, status, error, refresh, nextRefreshAt } = useRates(base, mode, mixedFiat);
   const amount = useMemo(() => Math.abs(evaluateExpression(expression) ?? 0), [expression]);
 
   useEffect(() => writeStorage('currencies', fiatCurrencies), [fiatCurrencies]);
@@ -82,7 +85,9 @@ export default function App() {
 
   const selectBase = (code: string) => {
     if (code === base) return;
-    const converted = snapshot?.rates[code] ? amount * snapshot.rates[code] : amount;
+    const rate = snapshot?.rates[code];
+    if (!rate) return;
+    const converted = amount * rate;
     setExpression(String(Number(converted.toPrecision(12))));
     if (mode === 'fiat') setFiatBase(code);
     else if (mode === 'crypto') setCryptoBase(code);
@@ -98,7 +103,7 @@ export default function App() {
     const body = language === 'pl' ? [
       'Cześć,',
       '',
-      'aplikacja Waluta 3310 nie może pobrać kursów.',
+      'aplikacja Coin & Currency EX331O nie może pobrać kursów.',
       `Komunikat: ${error || 'brak danych z dostawców kursów'}`,
       `Czas lokalny: ${new Date().toLocaleString('pl-PL')}`,
       `Platforma: ${navigator.platform || 'nieznana'}`,
@@ -108,7 +113,7 @@ export default function App() {
     ].join('\n') : [
       'Hello,',
       '',
-      'Currency Calculator 3310 cannot download current rates.',
+      'Coin & Currency EX331O cannot download current rates.',
       `Message: ${error || 'no data from rate providers'}`,
       `Local time: ${new Date().toLocaleString('en-US')}`,
       `Platform: ${navigator.platform || 'unknown'}`,
@@ -116,7 +121,7 @@ export default function App() {
       '',
       'Please describe what happened:'
     ].join('\n');
-    const subject = language === 'pl' ? 'Waluta 3310 — zgłoszenie problemu' : 'Currency Calculator 3310 — problem report';
+    const subject = language === 'pl' ? 'Coin & Currency EX331O — zgłoszenie problemu' : 'Coin & Currency EX331O — problem report';
     window.location.href = `mailto:${REPORT_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
@@ -134,14 +139,14 @@ export default function App() {
       <section className="phone" aria-label={COPY[language].appName}>
         <StatusBar
           status={status}
-          source={snapshot?.source}
-          fetchedAt={snapshot?.fetchedAt}
+          gatewayUpdatedAt={snapshot?.gatewayUpdatedAt}
+          nextRefreshAt={nextRefreshAt}
           onRefresh={() => void refresh(true)}
           onReport={reportProblem}
           theme={theme}
           language={language}
           onToggleTheme={() => setTheme((current) => current === 'retro' ? 'modern' : 'retro')}
-          onToggleLanguage={() => setLanguage((current) => current === 'pl' ? 'en' : 'pl')}
+          onChangeLanguage={setLanguage}
         />
         <AssetTabs mode={mode} language={language} onChange={(nextMode) => { setMode(nextMode); setPickerOpen(false); }} />
         <div className="display-stack">

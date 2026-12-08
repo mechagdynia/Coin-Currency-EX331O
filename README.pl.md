@@ -4,13 +4,13 @@
 
 </div>
 
-# Waluta 3310
+# Coin & Currency EX331O
 
 ### Kalkulator i przelicznik walut w dwóch światach: kultowe Retro LCD oraz lekki, kolorowy Modern UI.
 
-**Web · PWA · Android · iOS · 149 walut NBP · 30 kryptowalut · polski/angielski · tryb offline · bez reklam**
+**Web · PWA · Android · iOS · 149 walut NBP · 30 kryptowalut · 15 języków · tryb offline · bez reklam**
 
-Waluta 3310 łączy pełny kalkulator z jednoczesnym przeliczaniem walut i kryptowalut. Aplikacja działa bez konta i własnego backendu, zapamiętuje ostatnie kursy oraz pozwala przełączyć cały interfejs między surową stylistyką retro a współczesnym wyglądem mobilnym.
+Coin & Currency EX331O to kalkulator walut i kryptowalut autorstwa [mechagdynia](https://github.com/mechagdynia). Aplikacja przelicza wiele walut jednocześnie, pozwala wybrać wygląd retro lub nowoczesny i nie wymaga konta. Kursy pobiera przez bramę Cloudflare Worker, a ostatnie dane zapisuje do użytku offline.
 
 ## Dlaczego warto
 
@@ -18,7 +18,7 @@ Waluta 3310 łączy pełny kalkulator z jednoczesnym przeliczaniem walut i krypt
 - Wszystkie 149 walut objętych aktualnymi tabelami A i B NBP, z wyszukiwaniem, lokalnymi flagami Flagpedii i symbolami.
 - Osobna zakładka Krypto z 30 popularnymi kryptowalutami i kursami Coinbase.
 - Zakładka Waluty/Krypto utrzymuje jedną wybraną walutę na górze i porównuje ją z 1–7 kryptowalutami w obu kierunkach.
-- Polski i angielski interfejs; pierwszy język jest dobierany z ustawień urządzenia.
+- Interfejs w 15 językach, w tym polskim i norweskim; domyślnie angielski.
 - Kalkulator działań połączony bezpośrednio z kwotą bazową.
 - Dwie zapamiętywane skórki: Retro LCD i Modern UI.
 - Automatyczny wybór waluty lokalnej oraz szybka funkcja SWAP.

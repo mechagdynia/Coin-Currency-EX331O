@@ -6,7 +6,7 @@ Waluta 3310 nie wymaga konta, nie zawiera reklam, analityki ani modułów śledz
 
 ## Połączenia internetowe
 
-W celu pobrania kursów aplikacja łączy się bezpośrednio z jednym z publicznych dostawców: Narodowy Bank Polski, Frankfurter, ExchangeRate-API albo Currency API dla walut tradycyjnych oraz Coinbase dla kryptowalut. Dostawca technicznie otrzymuje adres IP, nagłówki połączenia oraz czas żądania i może przetwarzać je według własnej polityki prywatności. Aplikacja nie przekazuje tym usługom imienia, adresu e-mail, lokalizacji GPS ani zawartości kalkulatora.
+W celu pobrania kursów aplikacja łączy się z bramą Cloudflare pod adresem cf-api-gateway.mechagdynia.workers.dev. Brama pobiera dane od publicznych dostawców: Narodowego Banku Polskiego, Frankfurtera, ExchangeRate-API lub Currency API dla walut tradycyjnych oraz Coinbase dla kryptowalut. Cloudflare technicznie otrzymuje adres IP, nagłówki połączenia i czas żądania. Aplikacja nie przekazuje bramie imienia, adresu e-mail, lokalizacji GPS ani zawartości kalkulatora.
 
 Aplikacja nie pobiera lokalizacji po IP. Waluta początkowa jest dobierana lokalnie na podstawie ustawienia języka i regionu urządzenia.
 

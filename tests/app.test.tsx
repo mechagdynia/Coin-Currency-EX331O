@@ -12,6 +12,7 @@ const snapshot = {
   base: 'PLN',
   rates: { PLN: 1, EUR: 0.23, USD: 0.25, GBP: 0.2, NOK: 2.6, SEK: 2.5, CHF: 0.22 },
   fetchedAt: Date.now(),
+  gatewayUpdatedAt: Date.now(),
   source: 'QA API',
   stale: false
 };
@@ -32,7 +33,7 @@ describe('App', () => {
 
   it('pokazuje sześć walut i przeliczone wartości', async () => {
     render(<App />);
-    expect(await screen.findByText(/ONLINE · QA API/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Złoty polski/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('img', { name: 'Flaga: Złoty polski' })).toHaveAttribute('src', '/flags/pl.svg');
     expect(screen.getByRole('img', { name: 'Flaga: Euro' })).toHaveAttribute('src', '/flags/eu.svg');
@@ -89,6 +90,27 @@ describe('App', () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem('waluta3310:currencies') ?? '[]')).toContain('CHF'));
   });
 
+  it('podczas wyszukiwania nie wpisuje znaków do kalkulatora', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Edytuj listę walut' }));
+    const search = screen.getByPlaceholderText('Kod lub nazwa waluty');
+    await user.type(search, 'USD1');
+    await user.keyboard('{Backspace}');
+    expect(search).toHaveValue('USD');
+    expect(JSON.parse(localStorage.getItem('waluta3310:expression') ?? 'null')).toBe('100');
+  });
+
+  it('nie zmienia waluty bazowej bez kursu przeliczeniowego', async () => {
+    getRatesMock.mockResolvedValue({ ...snapshot, rates: { PLN: 1, USD: 0.25, GBP: 0.2 } });
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('25,00');
+    await user.click(screen.getByRole('button', { name: /EUR Euro/ }));
+    expect(screen.getByText('BASE').nextSibling).toHaveTextContent('PLN');
+    expect(screen.getByText('= 100')).toBeInTheDocument();
+  });
+
   it('zmienia bazę i zachowuje równoważną kwotę', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -108,14 +130,15 @@ describe('App', () => {
   it('pokazuje tryb offline dla starego cache', async () => {
     getRatesMock.mockResolvedValue({ ...snapshot, stale: true });
     render(<App />);
-    expect((await screen.findAllByText(/OFFLINE · OSTATNIA AKTUALIZACJA \d{2}\.\d{2}\.\d{2}, \d{2}:\d{2}/)).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
+    expect(screen.queryByText(/OFFLINE/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ZGŁOŚ' })).not.toBeInTheDocument();
   });
 
   it('wymusza odświeżenie po użyciu przycisku statusu', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await screen.findByText(/ONLINE · QA API/);
+    await screen.findByText(/Ostatnia aktualizacja:/);
     getRatesMock.mockClear();
     await user.click(screen.getByRole('button', { name: 'Odśwież kursy' }));
     await waitFor(() => expect(getRatesMock).toHaveBeenCalledWith('PLN', true, 'fiat'));
@@ -124,10 +147,23 @@ describe('App', () => {
   it('przełącza interfejs na angielski', async () => {
     const user = userEvent.setup();
     render(<App />);
-    await user.click(screen.getByRole('button', { name: 'Zmień język na angielski' }));
+    await user.click(screen.getByRole('button', { name: 'Wybierz język' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'English' }));
     expect(screen.getByRole('button', { name: 'CURRENCIES' })).toBeInTheDocument();
-    expect(document.title).toBe('Currency Calculator 3310');
+    expect(document.title).toBe('Coin & Currency EX331O');
     expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('pokazuje czytelne nazwy języków i zapamiętuje norweski', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Wybierz język' }));
+    expect(screen.getByRole('button', { name: 'Українська' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Čeština' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Norsk bokmål' }));
+    expect(screen.getByRole('button', { name: 'Velg språk' })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('waluta3310:language') ?? 'null')).toBe('nb');
   });
 
   it('przełącza na osobną listę kryptowalut', async () => {
@@ -142,7 +178,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'KRYPTO' }));
-    expect(await screen.findByText(/ONLINE · Coinbase/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Przeliczone kryptowaluty' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Bitcoin/ })).toHaveAttribute('aria-pressed', 'true');
     expect(getRatesMock).toHaveBeenCalledWith('BTC', false, 'crypto');
@@ -160,7 +196,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'WALUTY/KRYPTO' }));
-    expect(await screen.findByText(/ONLINE · Coinbase \+ NBP A\+B/)).toBeInTheDocument();
+    expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
     const mixedRegion = screen.getByRole('region', { name: 'Przeliczone waluty i kryptowaluty' });
     expect(within(mixedRegion).getAllByRole('button')[1]).toHaveAccessibleName(/USD.*Dolar amerykański/);
     expect(getRatesMock).toHaveBeenCalledWith('USD', false, 'mixed', 'USD');
@@ -191,6 +227,6 @@ describe('App', () => {
     getRatesMock.mockRejectedValue(new Error('offline'));
     render(<App />);
     expect(await screen.findByRole('button', { name: 'ZGŁOŚ' })).toBeInTheDocument();
-    expect(screen.getAllByText('BRAK KURSÓW').length).toBeGreaterThan(0);
+    expect(screen.getByText('Ostatnia aktualizacja: —')).toBeInTheDocument();
   });
 });

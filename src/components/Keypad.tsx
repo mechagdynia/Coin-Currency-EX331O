@@ -18,6 +18,10 @@ export function Keypad({ language, onKey }: KeypadProps) {
   const copy = COPY[language];
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select, [role="dialog"]'))) return;
+      if (target instanceof HTMLElement && target.closest('button') && (event.key === 'Enter' || event.key === ' ')) return;
+      if (document.querySelector('[role="dialog"]')) return;
       const map: Record<string, string> = { Enter: '=', Backspace: 'DEL', Escape: 'AC', '*': '×', '/': '÷', '-': '−', ',': '.' };
       const key = map[event.key] ?? event.key;
       if (/^[0-9.]$/.test(key) || ['=', 'DEL', 'AC', '×', '÷', '−', '+', '%'].includes(key)) {
@@ -38,7 +42,7 @@ export function Keypad({ language, onKey }: KeypadProps) {
     <section className="keypad" aria-label={copy.keypad}>
       {KEYS.map(({ label, kind }) => (
         <button type="button" key={label} className={`key ${kind ? `key-${kind}` : ''}`} onClick={() => press(label)} aria-label={label === 'DEL' ? copy.deleteLast : label}>
-          {label}
+          {label === 'DEL' ? '→' : label}
         </button>
       ))}
     </section>

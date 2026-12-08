@@ -2,15 +2,24 @@ import { CURRENCIES } from '../data/currencies';
 import { CRYPTOCURRENCIES, isCryptoCode } from '../data/cryptocurrencies';
 import type { AssetMode, RateSnapshot } from '../types/currency';
 import { readStorage, writeStorage } from './storage';
+import { rateRefreshInterval } from './rate-interval';
 
-const FIAT_CACHE_TTL = 60 * 60 * 1000;
-const CRYPTO_CACHE_TTL = 5 * 60 * 1000;
 const SUPPORTED_CODE = /^[A-Z0-9]{2,10}$/;
 const FIAT_CODE = /^[A-Z]{3}$/;
 const FIAT_CODES = new Set(CURRENCIES.map((currency) => currency.code));
 const CRYPTO_CODES = new Set(CRYPTOCURRENCIES.map((crypto) => crypto.code));
+const GATEWAY = 'https://cf-api-gateway.mechagdynia.workers.dev';
 
-const withTimeout = async (url: string, init: RequestInit = {}, timeout = 2800): Promise<Response> => {
+const gatewayTime = (response: Response): number | undefined => {
+  const value = response.headers?.get('X-Gateway-Updated-At');
+  if (!value) return undefined;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) ? timestamp : undefined;
+};
+const oldestGatewayTime = (...times: Array<number | undefined>): number | undefined =>
+  times.every((time) => time !== undefined) ? Math.min(...times as number[]) : undefined;
+
+const withTimeout = async (url: string, init: RequestInit = {}, timeout = 9500): Promise<Response> => {
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), timeout);
   try {
@@ -31,48 +40,50 @@ const validateRates = (rates: unknown, base: string): Record<string, number> => 
 };
 
 async function fromFrankfurter(base: string): Promise<RateSnapshot> {
-  const response = await withTimeout(`https://api.frankfurter.app/latest?from=${base}`);
+  const response = await withTimeout(`${GATEWAY}/frankfurter?base=${encodeURIComponent(base)}`);
   if (!response.ok) throw new Error('Frankfurter error');
   const data = await response.json() as { rates: unknown };
-  return { base, rates: validateRates(data.rates, base), fetchedAt: Date.now(), source: 'Frankfurter / ECB', stale: false };
+  return { base, rates: validateRates(data.rates, base), fetchedAt: Date.now(), gatewayUpdatedAt: gatewayTime(response), source: 'Frankfurter / ECB', stale: false };
 }
 
 async function fromExchangeRateApi(base: string): Promise<RateSnapshot> {
-  const response = await withTimeout(`https://open.er-api.com/v6/latest/${base}`);
+  const response = await withTimeout(`${GATEWAY}/exchange-rate?base=${encodeURIComponent(base)}`);
   if (!response.ok) throw new Error('ExchangeRate API error');
   const data = await response.json() as { rates: unknown };
-  return { base, rates: validateRates(data.rates, base), fetchedAt: Date.now(), source: 'ExchangeRate-API', stale: false };
+  return { base, rates: validateRates(data.rates, base), fetchedAt: Date.now(), gatewayUpdatedAt: gatewayTime(response), source: 'ExchangeRate-API', stale: false };
 }
 
 async function fromCurrencyApi(base: string): Promise<RateSnapshot> {
   const lower = base.toLowerCase();
-  const response = await withTimeout(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${lower}.json`);
+  const response = await withTimeout(`${GATEWAY}/currency?base=${encodeURIComponent(base)}`);
   if (!response.ok) throw new Error('Currency API error');
   const data = await response.json() as Record<string, unknown>;
   const raw = data[lower] as Record<string, number> | undefined;
   const upperRates = Object.fromEntries(Object.entries(raw ?? {}).map(([code, value]) => [code.toUpperCase(), value]));
-  return { base, rates: validateRates(upperRates, base), fetchedAt: Date.now(), source: 'Currency API', stale: false };
+  return { base, rates: validateRates(upperRates, base), fetchedAt: Date.now(), gatewayUpdatedAt: gatewayTime(response), source: 'Currency API', stale: false };
 }
 
 async function fromNbp(base: string): Promise<RateSnapshot> {
   const responses = await Promise.allSettled([
-    withTimeout('https://api.nbp.pl/api/exchangerates/tables/A/?format=json'),
-    withTimeout('https://api.nbp.pl/api/exchangerates/tables/B/?format=json')
+    withTimeout(`${GATEWAY}/nbp`),
+    withTimeout(`${GATEWAY}/nbp-b`)
   ]);
   const plnPerUnit: Record<string, number> = { PLN: 1 };
+  const times: Array<number | undefined> = [];
   for (const result of responses) {
     if (result.status !== 'fulfilled' || !result.value.ok) continue;
     const data = await result.value.json() as Array<{ rates: Array<{ code: string; mid: number }> }>;
+    times.push(gatewayTime(result.value));
     for (const rate of data[0]?.rates ?? []) plnPerUnit[rate.code] = rate.mid;
   }
   if (!plnPerUnit[base]) throw new Error('NBP does not support base');
   const baseInPln = plnPerUnit[base];
   const rates = Object.fromEntries(Object.entries(plnPerUnit).map(([code, plnValue]) => [code, baseInPln / plnValue]));
-  return { base, rates: validateRates(rates, base), fetchedAt: Date.now(), source: 'NBP A+B', stale: false };
+  return { base, rates: validateRates(rates, base), fetchedAt: Date.now(), gatewayUpdatedAt: oldestGatewayTime(...times), source: 'NBP A+B', stale: false };
 }
 
-async function coinbaseRates(base: string): Promise<Record<string, number>> {
-  const response = await withTimeout(`https://api.coinbase.com/v2/exchange-rates?currency=${base}`);
+async function coinbaseRates(base: string): Promise<{ rates: Record<string, number>; gatewayUpdatedAt?: number }> {
+  const response = await withTimeout(`${GATEWAY}/coinbase?base=${encodeURIComponent(base)}`);
   if (!response.ok) throw new Error('Coinbase error');
   const data = await response.json() as { data?: { rates?: Record<string, string> } };
   const rates = Object.fromEntries(
@@ -81,13 +92,13 @@ async function coinbaseRates(base: string): Promise<Record<string, number>> {
       .filter(([code, value]) => SUPPORTED_CODE.test(code) && Number.isFinite(value) && value > 0)
   );
   if (Object.keys(rates).length < 3) throw new Error('Coinbase data error');
-  return rates;
+  return { rates, gatewayUpdatedAt: gatewayTime(response) };
 }
 
 async function fromCoinbase(base: string): Promise<RateSnapshot> {
   const raw = await coinbaseRates(base);
-  const rates = Object.fromEntries(Object.entries(raw).filter(([code]) => CRYPTO_CODES.has(code)));
-  return { base, rates: validateRates(rates, base), fetchedAt: Date.now(), source: 'Coinbase', stale: false };
+  const rates = Object.fromEntries(Object.entries(raw.rates).filter(([code]) => CRYPTO_CODES.has(code)));
+  return { base, rates: validateRates(rates, base), fetchedAt: Date.now(), gatewayUpdatedAt: raw.gatewayUpdatedAt, source: 'Coinbase', stale: false };
 }
 
 async function fromMixed(base: string, fiat: string, force: boolean): Promise<RateSnapshot> {
@@ -95,22 +106,23 @@ async function fromMixed(base: string, fiat: string, force: boolean): Promise<Ra
   if (isCryptoCode(base)) {
     const [raw, fiatSnapshot] = await Promise.all([coinbaseRates(base), getRates('USD', force, 'fiat')]);
     const fiatPerUsd = fiatSnapshot.rates[fiat];
-    const usdPerBase = raw.USD;
+    const usdPerBase = raw.rates.USD;
     if (!fiatPerUsd || !usdPerBase) throw new Error('Brak kursu pośredniego');
-    const cryptoRates = Object.fromEntries(Object.entries(raw).filter(([code]) => CRYPTO_CODES.has(code)));
+    const cryptoRates = Object.fromEntries(Object.entries(raw.rates).filter(([code]) => CRYPTO_CODES.has(code)));
     return {
       base,
       rates: validateRates({ ...cryptoRates, [fiat]: usdPerBase * fiatPerUsd }, base),
       fetchedAt: Date.now(),
+      gatewayUpdatedAt: oldestGatewayTime(raw.gatewayUpdatedAt, fiatSnapshot.gatewayUpdatedAt),
       source: `Coinbase + ${fiatSnapshot.source}`,
-      stale: false
+      stale: fiatSnapshot.stale
     };
   }
   const [raw, fiatSnapshot] = await Promise.all([coinbaseRates('USD'), getRates(fiat, force, 'fiat')]);
   const usdPerFiat = fiatSnapshot.rates.USD;
   if (!usdPerFiat) throw new Error('Brak kursu pośredniego');
   const cryptoRates = Object.fromEntries(
-    Object.entries(raw)
+    Object.entries(raw.rates)
       .filter(([code]) => CRYPTO_CODES.has(code))
       .map(([code, value]) => [code, value * usdPerFiat])
   );
@@ -118,8 +130,9 @@ async function fromMixed(base: string, fiat: string, force: boolean): Promise<Ra
     base,
     rates: validateRates({ ...cryptoRates, [fiat]: 1 }, base),
     fetchedAt: Date.now(),
+    gatewayUpdatedAt: oldestGatewayTime(raw.gatewayUpdatedAt, fiatSnapshot.gatewayUpdatedAt),
     source: `Coinbase + ${fiatSnapshot.source}`,
-    stale: false
+    stale: fiatSnapshot.stale
   };
 }
 
@@ -127,8 +140,8 @@ export async function getRates(base: string, force = false, mode: AssetMode = 'f
   if (!SUPPORTED_CODE.test(base) || (mode === 'fiat' && !FIAT_CODE.test(base))) throw new Error('Nieprawidłowy kod waluty');
   const cacheKey = mode === 'mixed' ? `rates:${mode}:${base}:${mixedFiat}` : `rates:${mode}:${base}`;
   const cached = readStorage<RateSnapshot | null>(cacheKey, null);
-  const cacheTtl = mode === 'fiat' ? FIAT_CACHE_TTL : CRYPTO_CACHE_TTL;
-  if (!force && cached && Date.now() - cached.fetchedAt < cacheTtl) return { ...cached, stale: false };
+  const cacheTtl = rateRefreshInterval(mode);
+  if (!force && cached && !cached.stale && Date.now() - cached.fetchedAt < cacheTtl) return cached;
 
   const providers: Array<() => Promise<RateSnapshot>> = mode === 'crypto'
     ? [() => fromCoinbase(base)]

@@ -1,5 +1,5 @@
 :root {
-  font-family: Inter, ui-rounded, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  font-family: "Segoe UI", "Noto Sans", "DejaVu Sans", system-ui, sans-serif;
   color: #eef2ee;
   background: #101310;
   font-synthesis: none;
@@ -12,7 +12,7 @@
 * { box-sizing: border-box; }
 html, body, #root { width: 100%; height: 100%; }
 body { margin: 0; overflow: hidden; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, input:focus-visible { outline: 3px solid #d9f25f; outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -51,8 +51,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid #d9f25f; outline-
 .status-loading { color: #e8cb61; background: currentColor; }
 .status-offline, .status-error { color: #f07568; background: currentColor; }
 .status-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.refresh-countdown { flex: 0 0 auto; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; }
 .refresh-button, .theme-button, .language-button, .text-action { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 4px; }
-.language-button { color: var(--accent); font-size: 9px; font-weight: 950; letter-spacing: .08em; }
+.language-button { color: var(--accent); font-size: 10px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+.language-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: rgba(5, 8, 6, .75); }
+.language-dialog { width: min(100%, 360px); max-height: min(82dvh, 680px); display: flex; flex-direction: column; overflow: hidden; color: #172116; background: #a8bd91; border: 6px solid #172116; border-radius: 12px; box-shadow: inset 0 0 18px rgba(25,43,22,.3), 0 20px 55px rgba(0,0,0,.5); font-family: "Segoe UI", "Noto Sans", "DejaVu Sans", system-ui, sans-serif; letter-spacing: normal; }
+.language-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 2px solid #526b49; }
+.language-dialog h2 { margin: 0; font-size: 16px; line-height: 1.3; }
+.language-close { flex: 0 0 34px; height: 34px; border: 1px solid #526b49; border-radius: 4px; background: #b8cda4; color: #172116; font-size: 24px; line-height: 1; cursor: pointer; }
+.language-list { min-height: 0; overflow-y: auto; padding: 4px 10px 10px; scrollbar-color: #526b49 #b8cda4; }
+.language-list button { width: 100%; min-height: 40px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-bottom: 1px solid rgba(23,33,22,.28); color: #172116; background: transparent; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.35; cursor: pointer; }
+.language-list button:hover, .language-list button[aria-pressed="true"] { color: #cce0b7; background: #334b2e; }
 .theme-button { display: flex; align-items: center; gap: 4px; color: #dfe5df; font-size: 8px; letter-spacing: .08em; }
 .theme-button > span:first-child { font-size: 14px; color: var(--accent); }
 .refresh-button { font-size: 19px; line-height: 1; }
@@ -62,7 +71,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #d9f25f; outline-
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .asset-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px 10px 5px; }
-.asset-tabs button { min-width: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #aeb8b0; background: rgba(255,255,255,.035); font: 900 clamp(7px, 2.2vw, 9px)/1 "Courier New", monospace; letter-spacing: .06em; cursor: pointer; }
+.asset-tabs button { min-width: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; color: #aeb8b0; background: rgba(255,255,255,.035); font: 700 clamp(7px, 2.2vw, 9px)/1.15 "Segoe UI", "Noto Sans", "DejaVu Sans", system-ui, sans-serif; letter-spacing: 0; overflow-wrap: anywhere; cursor: pointer; }
 .asset-tabs button.active { border-color: var(--accent); color: var(--accent-ink); background: var(--accent); box-shadow: inset 0 1px rgba(255,255,255,.35); }
 
 .display-stack {

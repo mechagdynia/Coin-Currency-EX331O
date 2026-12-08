@@ -4,13 +4,13 @@
 
 </div>
 
-# Currency Calculator 3310
+# Coin & Currency EX331O
 
 ### A currency calculator living in two worlds: iconic Retro LCD and a colorful, modern mobile interface.
 
-**Web · PWA · Android · iOS · 149 NBP currencies · 30 crypto assets · Polish/English · offline mode · no ads**
+**Web · PWA · Android · iOS · 149 NBP currencies · 30 crypto assets · 15 languages · offline mode · no ads**
 
-Currency Calculator 3310 combines a full calculator with simultaneous currency and cryptocurrency conversion. It works without an account or a proprietary backend, remembers the latest rates and lets you switch the entire interface between a raw retro display and a polished contemporary design.
+Coin & Currency EX331O is a currency converter, crypto converter and calculator by [mechagdynia](https://github.com/mechagdynia). It combines simultaneous fiat and cryptocurrency conversion with a retro LCD or modern interface. Rates are fetched through a Cloudflare Worker and the last available rates are saved for offline use. No account is required.
 
 ## Highlights
 
@@ -18,12 +18,12 @@ Currency Calculator 3310 combines a full calculator with simultaneous currency a
 - Browse all 149 currencies currently covered by NBP tables A and B, with search, local Flagpedia flags and symbols.
 - Use a separate Crypto tab with 30 popular cryptocurrencies and Coinbase rates.
 - Use the Fiat/Crypto tab to keep one chosen fiat currency at the top and compare it with 1–7 crypto assets in either direction.
-- Switch the application between Polish and English; the first language is detected from the device.
+- Choose from 15 languages, including English, Polish and Norwegian; English is the default.
 - Use a full calculator directly connected to the base amount.
 - Switch between persistent Retro LCD and Modern UI themes.
 - Detect the local currency automatically and change the base with SWAP.
 - Fall back across four fiat exchange-rate providers automatically.
-- Keep the last valid rates available offline with their update date.
+- Keep the last valid rates available offline and see when the gateway retrieved them.
 - Install as a PWA or build the native Android and iOS Capacitor projects.
 - No ads, in-app purchases, user accounts or proprietary analytics.
 

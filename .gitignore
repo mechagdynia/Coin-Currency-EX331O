@@ -10,3 +10,6 @@ ios/App/Pods/
 ios/App/App/public/
 .release-signing/
 release-assets/
+cloudflare/
+tests/gateway.test.ts
+.flight_radar_work/

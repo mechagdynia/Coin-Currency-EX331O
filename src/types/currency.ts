@@ -10,6 +10,7 @@ export interface RateSnapshot {
   base: string;
   rates: Record<string, number>;
   fetchedAt: number;
+  gatewayUpdatedAt?: number;
   source: string;
   stale: boolean;
 }

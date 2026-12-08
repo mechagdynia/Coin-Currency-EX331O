@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getRates } from '../src/services/rate-service';
 
-const response = (body: unknown, ok = true, status = 200) => ({
+const response = (body: unknown, ok = true, status = 200, updatedAt?: string) => ({
   ok,
   status,
+  headers: new Headers(updatedAt ? { 'X-Gateway-Updated-At': updatedAt } : {}),
   json: vi.fn().mockResolvedValue(body)
 }) as unknown as Response;
 
@@ -120,8 +121,41 @@ describe('getRates', () => {
     expect(result.rates).toMatchObject({ BTC: 1, ETH: 18, USDT: 60000, PLN: 240000 });
   });
 
+  it('pokazuje starszy czas bramy dla kursu mieszanego i zachowuje status starego cache', async () => {
+    localStorage.setItem('waluta3310:rates:fiat:PLN', JSON.stringify({
+      base: 'PLN', rates: { PLN: 1, USD: 0.25, EUR: 0.2 }, fetchedAt: 1,
+      gatewayUpdatedAt: Date.parse('2026-01-01T10:00:00Z'), source: 'old', stale: false
+    }));
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(response({ data: { rates: { BTC: '0.00002', ETH: '0.0005', USDT: '1' } } }, true, 200, '2026-01-01T11:00:00Z'))
+      .mockRejectedValue(new Error('offline'));
+    const result = await getRates('PLN', true, 'mixed', 'PLN');
+    expect(result.stale).toBe(true);
+    expect(result.gatewayUpdatedAt).toBe(Date.parse('2026-01-01T10:00:00Z'));
+    expect(result.rates.BTC).toBe(0.000005);
+  });
+
   it('odrzuca nieprawidłowy kod bazy przed połączeniem', async () => {
     await expect(getRates('../', true)).rejects.toThrow('Nieprawidłowy kod waluty');
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('kieruje wszystkie źródła walut przez bramę Cloudflare', async () => {
+    vi.mocked(fetch).mockResolvedValue(response({}, false, 500));
+    await expect(getRates('PLN', true)).rejects.toThrow();
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(urls).toEqual([
+      'https://cf-api-gateway.mechagdynia.workers.dev/nbp',
+      'https://cf-api-gateway.mechagdynia.workers.dev/nbp-b',
+      'https://cf-api-gateway.mechagdynia.workers.dev/frankfurter?base=PLN',
+      'https://cf-api-gateway.mechagdynia.workers.dev/exchange-rate?base=PLN',
+      'https://cf-api-gateway.mechagdynia.workers.dev/currency?base=PLN'
+    ]);
+  });
+
+  it('kieruje kursy kryptowalut przez bramę Cloudflare', async () => {
+    vi.mocked(fetch).mockResolvedValue(response({ data: { rates: { BTC: '1', ETH: '18', USDT: '60000' } } }));
+    await getRates('BTC', true, 'crypto');
+    expect(fetch).toHaveBeenCalledWith('https://cf-api-gateway.mechagdynia.workers.dev/coinbase?base=BTC', expect.anything());
   });
 });

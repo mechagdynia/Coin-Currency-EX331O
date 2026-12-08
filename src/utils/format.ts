@@ -8,7 +8,7 @@ export function formatMoney(value: number, code: string, language: Language = 'p
     ? absolute >= 1000 ? 2 : absolute >= 1 ? 6 : 8
     : info.decimals ?? (absolute >= 100_000 ? 0 : absolute < 0.01 && absolute > 0 ? 6 : 2);
   try {
-    return new Intl.NumberFormat(language === 'pl' ? 'pl-PL' : 'en-US', {
+    return new Intl.NumberFormat(language, {
       minimumFractionDigits: crypto ? 0 : Math.min(2, maximumFractionDigits),
       maximumFractionDigits,
       notation: Math.abs(value) >= 1_000_000_000 ? 'compact' : 'standard'
@@ -19,5 +19,5 @@ export function formatMoney(value: number, code: string, language: Language = 'p
 }
 
 export function formatRateDate(timestamp: number, language: Language = 'pl'): string {
-  return new Intl.DateTimeFormat(language === 'pl' ? 'pl-PL' : 'en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).format(timestamp);
+  return new Intl.DateTimeFormat(language, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).format(timestamp);
 }

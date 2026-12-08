@@ -32,7 +32,7 @@ describe('build i bezpieczeństwo', () => {
     expect(existsSync(join(root, 'public/icon-192.png'))).toBe(true);
     expect(existsSync(join(root, 'public/icon-512.png'))).toBe(true);
     expect(JSON.parse(read('public/manifest.pl.webmanifest')).lang).toBe('pl');
-    expect(read('public/sw.js')).toContain("const CACHE = 'waluta-3310-v3'");
+    expect(read('public/sw.js')).toContain("const CACHE = 'waluta-3310-v5'");
     expect(readdirSync(join(root, 'public/flags')).filter((file) => file.endsWith('.svg')).length).toBeGreaterThanOrEqual(145);
   });
 
