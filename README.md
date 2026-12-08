@@ -6,11 +6,13 @@
 
 # Coin & Currency EX331O
 
+**[▶ Try the live currency and crypto converter](https://mechagdynia.github.io/Coin-Currency-EX331O/)**
+
 ### A currency calculator living in two worlds: iconic Retro LCD and a colorful, modern mobile interface.
 
 **Web · PWA · Android · iOS · 149 NBP currencies · 30 crypto assets · 15 languages · offline mode · no ads**
 
-Coin & Currency EX331O is a currency converter, crypto converter and calculator by [mechagdynia](https://github.com/mechagdynia). It combines simultaneous fiat and cryptocurrency conversion with a retro LCD or modern interface. Rates are fetched through a Cloudflare Worker and the last available rates are saved for offline use. No account is required.
+Coin & Currency EX331O is a currency converter, Bitcoin and cryptocurrency calculator by [mechagdynia](https://github.com/mechagdynia). Convert PLN, EUR, USD and other currencies alongside crypto assets in an interface inspired by classic 3310 phones, or switch to the modern theme. Rates are fetched through a Cloudflare Worker and the last available rates are saved for offline use. No account is required.
 
 ## Highlights
 

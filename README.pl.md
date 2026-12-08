@@ -6,11 +6,13 @@
 
 # Coin & Currency EX331O
 
+**[▶ Otwórz kalkulator walut i kryptowalut](https://mechagdynia.github.io/Coin-Currency-EX331O/)**
+
 ### Kalkulator i przelicznik walut w dwóch światach: kultowe Retro LCD oraz lekki, kolorowy Modern UI.
 
 **Web · PWA · Android · iOS · 149 walut NBP · 30 kryptowalut · 15 języków · tryb offline · bez reklam**
 
-Coin & Currency EX331O to kalkulator walut i kryptowalut autorstwa [mechagdynia](https://github.com/mechagdynia). Aplikacja przelicza wiele walut jednocześnie, pozwala wybrać wygląd retro lub nowoczesny i nie wymaga konta. Kursy pobiera przez bramę Cloudflare Worker, a ostatnie dane zapisuje do użytku offline.
+Coin & Currency EX331O to kalkulator i przelicznik walut oraz kryptowalut autorstwa [mechagdynia](https://github.com/mechagdynia). Przelicza PLN, EUR, USD i inne waluty także na Bitcoin oraz pozostałe kryptowaluty. Pozwala wybrać wygląd retro inspirowany telefonem 3310 lub nowoczesny i nie wymaga konta. Kursy pobiera przez bramę Cloudflare Worker, a ostatnie dane zapisuje do użytku offline.
 
 ## Dlaczego warto
 
