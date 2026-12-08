@@ -13,3 +13,4 @@ release-assets/
 cloudflare/
 tests/gateway.test.ts
 .flight_radar_work/
+SECURITY_REVIEW.local.md

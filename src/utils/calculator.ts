@@ -4,17 +4,17 @@ const normalize = (expression: string): string => expression.replace(/×/g, '*')
 
 export function evaluateExpression(expression: string): number | null {
   let input = normalize(expression);
-  if (/[^0-9.+\-*/]/.test(input)) return null;
+  if (/[^0-9eE.+\-*/]/.test(input)) return null;
   input = input.replace(/\.$/, '').replace(/[+\-*/]+$/, '');
   if (!input || input === '-') return null;
 
-  const tokens = input.match(/(?:^|[+\-*/])(?:-?\d+(?:\.\d*)?)/g);
+  const tokens = input.match(/(?:^|[+\-*/])(?:-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g);
   if (!tokens || tokens.join('') !== input) return null;
 
   const numbers: number[] = [];
   const operations: string[] = [];
   let cursor = 0;
-  const firstMatch = input.match(/^-?\d+(?:\.\d*)?/);
+  const firstMatch = input.match(/^-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/);
   if (!firstMatch) return null;
   numbers.push(Number(firstMatch[0]));
   cursor = firstMatch[0].length;
@@ -22,7 +22,7 @@ export function evaluateExpression(expression: string): number | null {
   while (cursor < input.length) {
     const operator = input[cursor];
     const rest = input.slice(cursor + 1);
-    const numberMatch = rest.match(/^-?\d+(?:\.\d*)?/);
+    const numberMatch = rest.match(/^-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/);
     if (!numberMatch) return null;
     operations.push(operator);
     numbers.push(Number(numberMatch[0]));

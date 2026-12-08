@@ -22,6 +22,18 @@ describe('getRates', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('odrzuca uszkodzone kursy z pamięci i pobiera nowe', async () => {
+    localStorage.setItem('waluta3310:rates:fiat:PLN', JSON.stringify({
+      base: 'PLN', rates: { PLN: 1, EUR: -1, USD: 0.25 }, fetchedAt: Date.now(), source: 'cache', stale: false
+    }));
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(response([{ rates: [{ code: 'EUR', mid: 4 }, { code: 'USD', mid: 5 }] }]))
+      .mockResolvedValueOnce(response([{ rates: [{ code: 'AFN', mid: 0.05 }] }]));
+    const result = await getRates('PLN');
+    expect(result.source).toBe('NBP A+B');
+    expect(result.rates.EUR).toBe(0.25);
+  });
+
   it('łączy tabele A i B głównego źródła NBP', async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(response([{ rates: [{ code: 'EUR', mid: 4 }, { code: 'USD', mid: 5 }] }]))
@@ -51,6 +63,15 @@ describe('getRates', () => {
     const result = await getRates('PLN', true);
     expect(result.source).toBe('Frankfurter / ECB');
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('korzysta ze źródła zapasowego, gdy jedna tabela NBP nie działa', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(response([{ rates: [{ code: 'EUR', mid: 4 }, { code: 'USD', mid: 5 }] }]))
+      .mockResolvedValueOnce(response({}, false, 500))
+      .mockResolvedValueOnce(response({ rates: { PLN: 1, EUR: 0.23, USD: 0.25 } }));
+    const result = await getRates('PLN', true);
+    expect(result.source).toBe('Frankfurter / ECB');
   });
 
   it('używa ExchangeRate API po błędzie NBP i Frankfurter', async () => {

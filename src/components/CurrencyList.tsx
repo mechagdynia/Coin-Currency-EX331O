@@ -9,7 +9,7 @@ import { CurrencyFlag } from './CurrencyFlag';
 interface CurrencyListProps {
   currencies: string[];
   active: string;
-  amount: number;
+  amount: number | null;
   snapshot: RateSnapshot | null;
   mode: AssetMode;
   language: Language;
@@ -37,7 +37,7 @@ export function CurrencyList({ currencies, active, amount, snapshot, mode, langu
           const currency = crypto ? cryptoByCode(code) : currencyByCode(code);
           const name = crypto ? currency.name : currencyDisplayName(code, currency.name, language);
           const rate = code === active ? 1 : snapshot?.rates[code];
-          const converted = rate === undefined ? null : amount * rate;
+          const converted = rate === undefined || amount === null ? null : amount * rate;
           return (
             <button
               type="button"

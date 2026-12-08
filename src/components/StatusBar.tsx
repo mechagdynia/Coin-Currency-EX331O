@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { COPY, LANGUAGES, LAST_UPDATE, type Language } from '../i18n';
+import { COPY, LANGUAGES, LANGUAGE_FLAGS, LAST_UPDATE, STALE_RATES, type Language } from '../i18n';
+import { flagAsset } from '../data/currencies';
 import type { RateStatus } from '../types/currency';
 import { formatRateDate } from '../utils/format';
 
@@ -53,9 +54,11 @@ export function StatusBar({ status, gatewayUpdatedAt, nextRefreshAt, onRefresh, 
   return (
     <div className="status-bar" aria-live="polite">
       <span className="status-label" title={label}>{label}</span>
+      {status === 'offline' && <span className="stale-indicator" role="img" aria-label={STALE_RATES[language]} title={STALE_RATES[language]}>!</span>}
       {nextRefreshAt !== undefined && <span className="refresh-countdown" aria-hidden="true" title={copy.refresh}>↻ {countdown}</span>}
       {status === 'error' && <button className="text-action" onClick={onReport}>{copy.report}</button>}
       <button ref={triggerRef} className="language-button" type="button" onClick={() => setLanguageOpen(true)} aria-label={copy.language} aria-haspopup="dialog">
+        <img className="language-flag" src={flagAsset(LANGUAGE_FLAGS[language])} alt="" />
         {language.toUpperCase()} <span aria-hidden="true">▾</span>
       </button>
       {languageOpen && (
@@ -65,7 +68,8 @@ export function StatusBar({ status, gatewayUpdatedAt, nextRefreshAt, onRefresh, 
             <div className="language-list" aria-label={copy.language}>
               {Object.entries(LANGUAGES).map(([code, name]) => (
                 <button key={code} type="button" aria-pressed={language === code} lang={code} onClick={() => { onChangeLanguage(code as Language); setLanguageOpen(false); triggerRef.current?.focus(); }}>
-                  <span>{name}</span><span aria-hidden="true">{language === code ? '✓' : ''}</span>
+                  <span className="language-name"><img className="language-flag" src={flagAsset(LANGUAGE_FLAGS[code as Language])} alt="" />{name}</span>
+                  <span aria-hidden="true">{language === code ? '✓' : ''}</span>
                 </button>
               ))}
             </div>

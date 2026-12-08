@@ -23,6 +23,13 @@ describe('evaluateExpression', () => {
   it('respektuje kolejność działań', () => {
     expect(evaluateExpression('100-20/4*3+2')).toBe(87);
   });
+
+  it('obsługuje bardzo małe wyniki także w kolejnych działaniach', () => {
+    const result = pressCalculatorKey('1÷100000000', '=');
+    expect(evaluateExpression(result)).toBe(0.00000001);
+    expect(evaluateExpression(`${result}×2`)).toBe(0.00000002);
+    expect(evaluateExpression('1e-8+2e-8')).toBeCloseTo(0.00000003, 15);
+  });
 });
 
 describe('pressCalculatorKey', () => {

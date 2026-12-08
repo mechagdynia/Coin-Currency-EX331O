@@ -61,6 +61,8 @@ jobs:
       - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_GATEWAY_V2: 'true'
       - run: npx cap sync android
       - shell: bash
         run: |
@@ -102,6 +104,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          VITE_GATEWAY_V2: 'true'
       - run: npx cap sync ios
       - run: pod install --project-directory=ios/App
       - shell: bash

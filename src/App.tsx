@@ -5,30 +5,37 @@ import { CurrencyList } from './components/CurrencyList';
 import { CurrencyPicker } from './components/CurrencyPicker';
 import { Keypad } from './components/Keypad';
 import { StatusBar } from './components/StatusBar';
-import { DEFAULT_CURRENCIES, currencyFromLocale } from './data/currencies';
+import { VerificationDialog } from './components/VerificationDialog';
+import { CURRENCIES, DEFAULT_CURRENCIES, currencyFromLocale } from './data/currencies';
 import { DEFAULT_CRYPTOCURRENCIES, isCryptoCode } from './data/cryptocurrencies';
 import { useRates } from './hooks/useRates';
-import { COPY, isLanguage, type Language } from './i18n';
+import { COPY, VERIFY_LABELS, isLanguage, type Language } from './i18n';
 import { readStorage, writeStorage } from './services/storage';
 import type { AssetMode } from './types/currency';
 import { evaluateExpression, pressCalculatorKey } from './utils/calculator';
 
 const REPORT_ADDRESS = 'mechagdynia@gmail.com';
 type Theme = 'retro' | 'modern';
+const fiatCodes = new Set(CURRENCIES.map((currency) => currency.code));
+const savedList = (key: string, isAllowed: (code: string) => boolean): string[] => {
+  const value = readStorage<unknown>(key, []);
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((code): code is string => typeof code === 'string' && isAllowed(code)))].slice(0, 8);
+};
 
 export default function App() {
   const [fiatCurrencies, setFiatCurrencies] = useState<string[]>(() => {
-    const saved = readStorage<string[]>('currencies', []);
+    const saved = savedList('currencies', (code) => fiatCodes.has(code));
     if (saved.length >= 2) return saved;
     const local = currencyFromLocale();
     return [local, ...DEFAULT_CURRENCIES.filter((code) => code !== local)].slice(0, 6);
   });
   const [cryptoCurrencies, setCryptoCurrencies] = useState<string[]>(() => {
-    const saved = readStorage<string[]>('cryptoCurrencies', []);
+    const saved = savedList('cryptoCurrencies', isCryptoCode);
     return saved.length >= 2 ? saved : DEFAULT_CRYPTOCURRENCIES;
   });
   const [mixedAssets, setMixedAssets] = useState<string[]>(() => {
-    const saved = readStorage<string[]>('mixedAssets', []);
+    const saved = savedList('mixedAssets', (code) => fiatCodes.has(code) || isCryptoCode(code));
     const fiat = saved.find((code) => !isCryptoCode(code)) ?? 'USD';
     const crypto = saved.filter(isCryptoCode);
     return [fiat, ...(crypto.length ? crypto : DEFAULT_CRYPTOCURRENCIES)].slice(0, 8);
@@ -36,19 +43,26 @@ export default function App() {
   const [fiatBase, setFiatBase] = useState(() => readStorage('base', fiatCurrencies[0]));
   const [cryptoBase, setCryptoBase] = useState(() => readStorage('cryptoBase', cryptoCurrencies[0]));
   const [mixedBase, setMixedBase] = useState(() => readStorage('mixedBase', mixedAssets[0]));
-  const [mode, setMode] = useState<AssetMode>(() => readStorage<AssetMode>('assetMode', 'fiat'));
+  const [mode, setMode] = useState<AssetMode>(() => {
+    const saved = readStorage<unknown>('assetMode', 'fiat');
+    return saved === 'crypto' || saved === 'mixed' ? saved : 'fiat';
+  });
   const [language, setLanguage] = useState<Language>(() => {
     const saved = readStorage<string>('language', 'en');
-    return isLanguage(saved) ? saved : 'en';
+    return typeof saved === 'string' && isLanguage(saved) ? saved : 'en';
   });
-  const [expression, setExpression] = useState(() => readStorage('expression', '100'));
+  const [expression, setExpression] = useState(() => {
+    const saved = readStorage<unknown>('expression', '100');
+    return typeof saved === 'string' && saved.length <= 32 && evaluateExpression(saved) !== null ? saved : '100';
+  });
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [theme, setTheme] = useState<Theme>(() => readStorage<Theme>('theme', 'retro'));
+  const [theme, setTheme] = useState<Theme>(() => readStorage<unknown>('theme', 'retro') === 'modern' ? 'modern' : 'retro');
   const currencies = mode === 'fiat' ? fiatCurrencies : mode === 'crypto' ? cryptoCurrencies : mixedAssets;
   const base = mode === 'fiat' ? fiatBase : mode === 'crypto' ? cryptoBase : mixedBase;
   const mixedFiat = mixedAssets.find((code) => !isCryptoCode(code)) ?? 'USD';
-  const { snapshot, status, error, refresh, nextRefreshAt } = useRates(base, mode, mixedFiat);
-  const amount = useMemo(() => Math.abs(evaluateExpression(expression) ?? 0), [expression]);
+  const { snapshot, status, error, refresh, nextRefreshAt, verification, verificationBusy, verificationError,
+    submitVerification, cancelVerification } = useRates(base, mode, mixedFiat);
+  const amount = useMemo(() => evaluateExpression(expression), [expression]);
 
   useEffect(() => writeStorage('currencies', fiatCurrencies), [fiatCurrencies]);
   useEffect(() => writeStorage('cryptoCurrencies', cryptoCurrencies), [cryptoCurrencies]);
@@ -86,7 +100,7 @@ export default function App() {
   const selectBase = (code: string) => {
     if (code === base) return;
     const rate = snapshot?.rates[code];
-    if (!rate) return;
+    if (!rate || amount === null) return;
     const converted = amount * rate;
     setExpression(String(Number(converted.toPrecision(12))));
     if (mode === 'fiat') setFiatBase(code);
@@ -156,6 +170,9 @@ export default function App() {
         <Keypad language={language} onKey={handleKey} />
       </section>
       {pickerOpen && <CurrencyPicker selected={currencies} mode={mode} language={language} onChange={updateCurrencies} onClose={() => setPickerOpen(false)} />}
+      {verification && <VerificationDialog prompt={verification.challenge.question} labels={VERIFY_LABELS[language]}
+        busy={verificationBusy} error={verificationError ? (verificationError === 'WRONG_ANSWER' ? VERIFY_LABELS[language].wrong : VERIFY_LABELS[language].retry) : ''}
+        onSubmit={(answer) => void submitVerification(answer)} onCancel={cancelVerification} />}
     </main>
   );
 }

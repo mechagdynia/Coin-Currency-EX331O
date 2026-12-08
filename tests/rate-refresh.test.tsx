@@ -23,7 +23,7 @@ describe('automatic rate refresh', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(299_000); });
     expect(getRatesMock).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
-    expect(getRatesMock).toHaveBeenLastCalledWith('BTC', true, 'crypto');
+    expect(getRatesMock).toHaveBeenLastCalledWith('BTC', true, 'crypto', 'USD', undefined, 'auto');
     expect(result.current.nextRefreshAt).toBe(Date.now() + 300_000);
   });
 

@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CURRENCIES, DEFAULT_CURRENCIES, flagAsset, currencyByCode } from '../src/data/currencies';
 import { formatMoney, formatRateDate } from '../src/utils/format';
+import { LANGUAGE_FLAGS } from '../src/i18n';
 
 describe('katalog walut i formatowanie', () => {
   it('ma unikalne poprawne kody', () => {
@@ -27,6 +28,12 @@ describe('katalog walut i formatowanie', () => {
     expect(CURRENCIES.every((currency) => existsSync(join(root, 'public', flagAsset(currency.countryCode).replace(/^\//, ''))))).toBe(true);
   });
 
+  it('ma lokalny plik flagi dla każdego języka', () => {
+    for (const country of Object.values(LANGUAGE_FLAGS)) {
+      expect(existsSync(join(resolve('.'), 'public', 'flags', `${country.toLowerCase()}.svg`))).toBe(true);
+    }
+  });
+
   it('formatuje kwoty zgodnie z polską lokalizacją', () => {
     expect(formatMoney(1250.5, 'PLN')).toMatch(/1.?250,50/);
     expect(formatMoney(1234, 'JPY')).toMatch(/1.?234/);
@@ -34,6 +41,11 @@ describe('katalog walut i formatowanie', () => {
 
   it('skraca kwoty miliardowe', () => {
     expect(formatMoney(1_500_000_000, 'USD').length).toBeLessThan(15);
+  });
+
+  it('nie zaokrągla małych dodatnich kwot kryptowalut do zera', () => {
+    expect(formatMoney(0.00000000123, 'BTC', 'pl', true)).toBe('0,00000000123');
+    expect(formatMoney(1e-20, 'BTC', 'en', true)).toBe('1E-20');
   });
 
   it('formatuje poprawną datę kursu', () => {

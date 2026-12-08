@@ -1,5 +1,10 @@
 export const LANGUAGES = { en: 'English', pl: 'Polski', de: 'Deutsch', es: 'Español', fr: 'Français', it: 'Italiano', pt: 'Português', nl: 'Nederlands', nb: 'Norsk bokmål', sv: 'Svenska', da: 'Dansk', fi: 'Suomi', uk: 'Українська', cs: 'Čeština', tr: 'Türkçe' } as const;
 export type Language = keyof typeof LANGUAGES;
+export const LANGUAGE_FLAGS: Record<Language, string> = {
+  en: 'GB', pl: 'PL', de: 'DE', es: 'ES', fr: 'FR',
+  it: 'IT', pt: 'PT', nl: 'NL', nb: 'NO', sv: 'SE',
+  da: 'DK', fi: 'FI', uk: 'UA', cs: 'CZ', tr: 'TR'
+};
 export const isLanguage = (value: string): value is Language => Object.hasOwn(LANGUAGES, value);
 export const LAST_UPDATE: Record<Language, string> = {
   en: 'Last update', pl: 'Ostatnia aktualizacja', de: 'Letzte Aktualisierung',
@@ -8,6 +13,35 @@ export const LAST_UPDATE: Record<Language, string> = {
   sv: 'Senast uppdaterad', da: 'Senest opdateret', fi: 'Päivitetty',
   uk: 'Останнє оновлення', cs: 'Poslední aktualizace', tr: 'Son güncelleme'
 };
+export const STALE_RATES: Record<Language, string> = {
+  en: 'Rates may be outdated', pl: 'Kursy mogą być nieaktualne', de: 'Kurse sind möglicherweise veraltet',
+  es: 'Los tipos pueden estar desactualizados', fr: 'Les taux peuvent être périmés',
+  it: 'I tassi potrebbero non essere aggiornati', pt: 'As taxas podem estar desatualizadas',
+  nl: 'Koersen zijn mogelijk verouderd', nb: 'Kursene kan være utdaterte',
+  sv: 'Kurserna kan vara inaktuella', da: 'Kurserne kan være forældede',
+  fi: 'Kurssit voivat olla vanhentuneita', uk: 'Курси можуть бути застарілими',
+  cs: 'Kurzy mohou být zastaralé', tr: 'Kurlar güncel olmayabilir'
+};
+export const VERIFY_LABELS: Record<Language, { title: string; instructions: string; answer: string; submit: string; cancel: string; wrong: string; retry: string }> = Object.fromEntries(
+  Object.entries({
+    en: ['Verification', 'Solve the equation to refresh rates.', 'Answer', 'Verify', 'Cancel', 'Incorrect answer.', 'Verification expired or unavailable. Cancel and try again.'],
+    pl: ['Weryfikacja', 'Rozwiąż działanie, aby odświeżyć kursy.', 'Wynik', 'Sprawdź', 'Anuluj', 'Nieprawidłowa odpowiedź.', 'Weryfikacja wygasła lub jest niedostępna. Anuluj i spróbuj ponownie.'],
+    de: ['Überprüfung', 'Löse die Aufgabe, um Kurse zu aktualisieren.', 'Ergebnis', 'Prüfen', 'Abbrechen', 'Falsche Antwort.', 'Überprüfung abgelaufen oder nicht verfügbar. Erneut versuchen.'],
+    es: ['Verificación', 'Resuelve la operación para actualizar los tipos.', 'Resultado', 'Verificar', 'Cancelar', 'Respuesta incorrecta.', 'Verificación caducada o no disponible. Inténtalo de nuevo.'],
+    fr: ['Vérification', 'Résolvez le calcul pour actualiser les taux.', 'Résultat', 'Vérifier', 'Annuler', 'Réponse incorrecte.', 'Vérification expirée ou indisponible. Réessayez.'],
+    it: ['Verifica', 'Risolvi il calcolo per aggiornare i tassi.', 'Risultato', 'Verifica', 'Annulla', 'Risposta errata.', 'Verifica scaduta o non disponibile. Riprova.'],
+    pt: ['Verificação', 'Resolva a operação para atualizar as taxas.', 'Resultado', 'Verificar', 'Cancelar', 'Resposta incorreta.', 'Verificação expirada ou indisponível. Tente novamente.'],
+    nl: ['Verificatie', 'Los de som op om koersen te vernieuwen.', 'Antwoord', 'Controleren', 'Annuleren', 'Onjuist antwoord.', 'Verificatie verlopen of niet beschikbaar. Probeer opnieuw.'],
+    nb: ['Bekreftelse', 'Løs regnestykket for å oppdatere kursene.', 'Svar', 'Bekreft', 'Avbryt', 'Feil svar.', 'Bekreftelsen er utløpt eller utilgjengelig. Prøv igjen.'],
+    sv: ['Verifiering', 'Lös uppgiften för att uppdatera kurserna.', 'Svar', 'Verifiera', 'Avbryt', 'Fel svar.', 'Verifieringen har gått ut eller är otillgänglig. Försök igen.'],
+    da: ['Bekræftelse', 'Løs regnestykket for at opdatere kurserne.', 'Svar', 'Bekræft', 'Annuller', 'Forkert svar.', 'Bekræftelsen er udløbet eller utilgængelig. Prøv igen.'],
+    fi: ['Vahvistus', 'Ratkaise lasku päivittääksesi kurssit.', 'Vastaus', 'Vahvista', 'Peruuta', 'Väärä vastaus.', 'Vahvistus on vanhentunut tai ei ole saatavilla. Yritä uudelleen.'],
+    uk: ['Перевірка', 'Розв’яжіть приклад, щоб оновити курси.', 'Відповідь', 'Перевірити', 'Скасувати', 'Неправильна відповідь.', 'Перевірка недоступна або прострочена. Спробуйте ще раз.'],
+    cs: ['Ověření', 'Pro obnovení kurzů vyřešte příklad.', 'Výsledek', 'Ověřit', 'Zrušit', 'Nesprávná odpověď.', 'Ověření vypršelo nebo není dostupné. Zkuste to znovu.'],
+    tr: ['Doğrulama', 'Kurları yenilemek için işlemi çözün.', 'Yanıt', 'Doğrula', 'İptal', 'Yanlış yanıt.', 'Doğrulama süresi doldu veya kullanılamıyor. Tekrar deneyin.']
+  }).map(([language, [title, instructions, answer, submit, cancel, wrong, retry]]) =>
+    [language, { title, instructions, answer, submit, cancel, wrong, retry }])
+) as Record<Language, { title: string; instructions: string; answer: string; submit: string; cancel: string; wrong: string; retry: string }>;
 
 const BASE_COPY = {
   pl: {

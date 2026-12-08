@@ -41,6 +41,16 @@ describe('App', () => {
     expect(screen.getByText('25,00')).toBeInTheDocument();
   });
 
+  it('odtwarza ustawienia domyślne po uszkodzeniu zapisanych danych', async () => {
+    localStorage.setItem('waluta3310:currencies', 'null');
+    localStorage.setItem('waluta3310:mixedAssets', '{"invalid":true}');
+    localStorage.setItem('waluta3310:language', 'null');
+    localStorage.setItem('waluta3310:expression', '{"invalid":true}');
+    render(<App />);
+    expect(await screen.findByRole('button', { name: 'CURRENCIES' })).toBeInTheDocument();
+    expect(screen.getByText('= 100')).toBeInTheDocument();
+  });
+
   it('łączy listę walut i wyświetlacz kalkulatora w jeden ekran', () => {
     render(<App />);
     const currencies = screen.getByRole('region', { name: 'Przeliczone waluty' });
@@ -58,6 +68,25 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: '3' }));
     await user.click(screen.getByRole('button', { name: '=' }));
     expect(screen.getByText('= 5')).toBeInTheDocument();
+  });
+
+  it('zachowuje znak przy przeliczaniu ujemnej kwoty', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('23,00');
+    await user.click(screen.getByRole('button', { name: '+/−' }));
+    expect(screen.getByText('-23,00')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /EUR Euro/ }));
+    expect(screen.getByText('= -23')).toBeInTheDocument();
+  });
+
+  it('nie wyświetla fałszywego zera po dzieleniu przez zero', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText('23,00');
+    for (const key of ['AC', '1', '÷', '0']) await user.click(screen.getByRole('button', { name: key }));
+    expect(screen.getByText('BŁĄD')).toBeInTheDocument();
+    expect(screen.queryByText('0,00')).not.toBeInTheDocument();
   });
 
   it('obsługuje fizyczną klawiaturę', () => {
@@ -132,6 +161,7 @@ describe('App', () => {
     render(<App />);
     expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
     expect(screen.queryByText(/OFFLINE/)).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Kursy mogą być nieaktualne' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'ZGŁOŚ' })).not.toBeInTheDocument();
   });
 
@@ -141,12 +171,13 @@ describe('App', () => {
     await screen.findByText(/Ostatnia aktualizacja:/);
     getRatesMock.mockClear();
     await user.click(screen.getByRole('button', { name: 'Odśwież kursy' }));
-    await waitFor(() => expect(getRatesMock).toHaveBeenCalledWith('PLN', true, 'fiat'));
+    await waitFor(() => expect(getRatesMock).toHaveBeenCalledWith('PLN', true, 'fiat', 'USD', undefined, 'manual'));
   });
 
   it('przełącza interfejs na angielski', async () => {
     const user = userEvent.setup();
     render(<App />);
+    expect(within(screen.getByRole('button', { name: 'Wybierz język' })).getByRole('presentation')).toHaveAttribute('src', '/flags/pl.svg');
     await user.click(screen.getByRole('button', { name: 'Wybierz język' }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'English' }));
@@ -163,6 +194,7 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: 'Čeština' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Norsk bokmål' }));
     expect(screen.getByRole('button', { name: 'Velg språk' })).toBeInTheDocument();
+    expect(within(screen.getByRole('button', { name: 'Velg språk' })).getByRole('presentation')).toHaveAttribute('src', '/flags/no.svg');
     expect(JSON.parse(localStorage.getItem('waluta3310:language') ?? 'null')).toBe('nb');
   });
 
@@ -181,7 +213,7 @@ describe('App', () => {
     expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Przeliczone kryptowaluty' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Bitcoin/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(getRatesMock).toHaveBeenCalledWith('BTC', false, 'crypto');
+    expect(getRatesMock).toHaveBeenCalledWith('BTC', false, 'crypto', 'USD', undefined, 'initial');
   });
 
   it('łączy jedną walutę na górze z kryptowalutami i pozwala ją zmienić', async () => {
@@ -199,7 +231,7 @@ describe('App', () => {
     expect(await screen.findByText(/Ostatnia aktualizacja:/)).toBeInTheDocument();
     const mixedRegion = screen.getByRole('region', { name: 'Przeliczone waluty i kryptowaluty' });
     expect(within(mixedRegion).getAllByRole('button')[1]).toHaveAccessibleName(/USD.*Dolar amerykański/);
-    expect(getRatesMock).toHaveBeenCalledWith('USD', false, 'mixed', 'USD');
+    expect(getRatesMock).toHaveBeenCalledWith('USD', false, 'mixed', 'USD', undefined, 'initial');
     await user.click(screen.getByRole('button', { name: 'Zmień walutę i listę kryptowalut' }));
     const picker = within(screen.getByRole('dialog'));
     await user.type(picker.getByPlaceholderText('Waluta lub kryptowaluta'), 'EUR');
